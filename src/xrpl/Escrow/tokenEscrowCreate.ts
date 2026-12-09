@@ -3,6 +3,7 @@ import { Client, isoTimeToRippleTime, rippleTimeToISOTime, Wallet } from 'xrpl';
 import type { AccountLinesTrustline } from 'xrpl/dist/npm/models/methods/accountLines';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -94,7 +95,7 @@ async function createTokenEscrow(): Promise<boolean> {
     console.log(`⏰ 利用可能時間: ${finishAfterDate.toLocaleString()}`);
     console.log(`⏳ 期限: ${cancelAfterDate.toLocaleString()}`);
     console.log(`📅 有効期間: 60秒後から300秒後まで（4分間）`);
-    console.log(`⚠️  トークンエスクローではCancelAfterが必須です`);
+    console.log(`💡 トークンエスクローではCancelAfterが必須です`);
 
     // トークンエスクロー作成トランザクション
     const tokenEscrowCreate: EscrowCreate = {
@@ -125,18 +126,14 @@ async function createTokenEscrow(): Promise<boolean> {
     logExplorerUrl(response.result.hash);
 
     // エスクローオブジェクトの確認
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
-
-    console.log(
-      `📊 作成されたエスクロー数: ${escrowObjects.result.account_objects.length}`,
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'token',
     );
 
-    if (escrowObjects.result.account_objects.length > 0) {
-      const latestEscrow = escrowObjects.result.account_objects[0]! as any; // Token escrow has Amount as object
+    if (latestEscrow) {
       console.log('📋 最新のトークンエスクロー情報:');
       console.log(`   - エスクローID: ${latestEscrow.index}`);
       console.log(

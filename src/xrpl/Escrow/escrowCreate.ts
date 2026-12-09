@@ -7,9 +7,9 @@ import {
   Wallet,
   xrpToDrops,
 } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -109,18 +109,10 @@ async function createEscrow(): Promise<boolean> {
     logExplorerUrl(response.result.hash);
 
     // エスクローオブジェクトの確認
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(client, sender.address, 'xrp');
 
-    console.log(
-      `📊 作成されたエスクロー数: ${escrowObjects.result.account_objects.length}`,
-    );
-
-    if (escrowObjects.result.account_objects.length > 0) {
-      const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
+    if (latestEscrow) {
       console.log('📋 最新のエスクロー情報:');
       console.log(`   - エスクローID: ${latestEscrow.index}`);
       console.log(`   - 金額: ${latestEscrow.Amount} drops`);

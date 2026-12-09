@@ -6,9 +6,9 @@ import {
   rippleTimeToISOTime,
   Wallet,
 } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -38,22 +38,16 @@ async function finishEscrow(): Promise<boolean> {
     console.log(`📥 受取人: ${recipient.address}`);
 
     // エスクローオブジェクトは作成者（送信者）のアカウントに保存される
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(client, sender.address, 'xrp');
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ 完了可能なエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、FinishAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
     const escrowId = latestEscrow.index;
 
     console.log(`📋 エスクローID: ${escrowId}`);
@@ -86,8 +80,16 @@ async function finishEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
-    console.log(`🔢 エスクローシーケンス: ${offerSequence as number}`);
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
+    console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
 
     // エスクロー完了トランザクション
     // Account: エスクロー完了を実行するアカウント（受取人）

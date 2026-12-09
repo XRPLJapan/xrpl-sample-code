@@ -1,4 +1,4 @@
-// @ts-ignore - five-bells-condition has no type definitions
+// @ts-expect-error - five-bells-condition has no type definitions
 import * as cc from 'five-bells-condition';
 import type { EscrowFinish, Transaction, TxResponse } from 'xrpl';
 import {
@@ -8,9 +8,9 @@ import {
   rippleTimeToISOTime,
   Wallet,
 } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -57,22 +57,20 @@ async function finishConditionalEscrow(): Promise<boolean> {
     console.log(`📥 受取人: ${recipient.address}`);
 
     // エスクローオブジェクトは作成者（送信者）のアカウントに保存される
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'conditional',
+    );
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ 完了可能な条件付きエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、FinishAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
     const escrowId = latestEscrow.index;
 
     console.log(`📋 エスクローID: ${escrowId}`);
@@ -81,7 +79,7 @@ async function finishConditionalEscrow(): Promise<boolean> {
     // Ripple EpochからISO形式に変換して表示
     const finishAfterRippleTime = Number(latestEscrow.FinishAfter);
 
-    if (isNaN(finishAfterRippleTime)) {
+    if (Number.isNaN(finishAfterRippleTime)) {
       console.log('⏰ 利用可能時間: 即座に利用可能（FinishAfter未設定）');
     } else {
       const finishAfterISO = rippleTimeToISOTime(finishAfterRippleTime);
@@ -104,7 +102,10 @@ async function finishConditionalEscrow(): Promise<boolean> {
     // 現在時刻をRipple Epochに変換して比較
     const currentTime = isoTimeToRippleTime(new Date().toISOString());
 
-    if (!isNaN(finishAfterRippleTime) && currentTime < finishAfterRippleTime) {
+    if (
+      !Number.isNaN(finishAfterRippleTime) &&
+      currentTime < finishAfterRippleTime
+    ) {
       const remainingTime = finishAfterRippleTime - currentTime;
       const finishAfterISO = rippleTimeToISOTime(finishAfterRippleTime);
       console.log(`⏳ 条件付きエスクローはまだ利用可能ではありません`);
@@ -118,7 +119,7 @@ async function finishConditionalEscrow(): Promise<boolean> {
 
     // エスクロー作成時と同じPreimageからFulfillmentを再生成
     const preimageData = Buffer.from(preimageHex, 'hex');
-    const myFulfillment = new (cc as any).PreimageSha256();
+    const myFulfillment = new cc.PreimageSha256();
     myFulfillment.setPreimage(preimageData);
     const fulfillment = myFulfillment
       .serializeBinary()
@@ -134,7 +135,15 @@ async function finishConditionalEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
     console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
     console.log(`👤 エスクロー作成者: ${latestEscrow.Account}`);
     console.log(`📥 受取人: ${latestEscrow.Destination}`);

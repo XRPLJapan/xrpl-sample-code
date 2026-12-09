@@ -1,6 +1,6 @@
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 // five-bells-conditionライブラリを動的にインポート
-// @ts-ignore - five-bells-condition has no type definitions
+// @ts-expect-error - five-bells-condition has no type definitions
 import * as cc from 'five-bells-condition';
 import type { EscrowCreate } from 'xrpl';
 import {
@@ -11,9 +11,9 @@ import {
   Wallet,
   xrpToDrops,
 } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -146,18 +146,14 @@ async function createConditionalEscrow(): Promise<boolean> {
     logExplorerUrl(response.result.hash);
 
     // エスクローオブジェクトの確認
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
-
-    console.log(
-      `📊 作成されたエスクロー数: ${escrowObjects.result.account_objects.length}`,
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'conditional',
     );
 
-    if (escrowObjects.result.account_objects.length > 0) {
-      const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
+    if (latestEscrow) {
       console.log('📋 最新のエスクロー情報:');
       console.log(`   - エスクローID: ${latestEscrow.index}`);
       console.log(`   - 金額: ${latestEscrow.Amount} drops`);

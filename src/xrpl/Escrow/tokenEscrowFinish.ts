@@ -3,6 +3,7 @@ import { Client, isoTimeToRippleTime, rippleTimeToISOTime, Wallet } from 'xrpl';
 import type { AccountLinesTrustline } from 'xrpl/dist/npm/models/methods/accountLines';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -34,22 +35,20 @@ async function finishTokenEscrow(): Promise<boolean> {
     console.log(`📥 受取人: ${recipient.address}`);
 
     // エスクローオブジェクトは作成者（送信者）のアカウントに保存される
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'token',
+    );
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ 完了可能なトークンエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、FinishAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as any; // Token escrow has Amount as object
     const escrowId = latestEscrow.index;
 
     console.log(`📋 エスクローID: ${escrowId}`);
@@ -79,27 +78,32 @@ async function finishTokenEscrow(): Promise<boolean> {
 
     console.log('✅ トークンエスクローが利用可能です');
 
-    // 受取人のTrustLineを確認
-    const trustLines = await client.request({
-      command: 'account_lines',
-      account: recipient.address,
-    });
-
-    const existingTrustLine = trustLines.result.lines.find(
-      (line: AccountLinesTrustline) =>
-        line.currency === latestEscrow.Amount.currency &&
-        line.account === latestEscrow.Amount.issuer,
-    );
-
-    if (!existingTrustLine) {
-      console.log('⚠️  受取人にTrustLineが存在しません');
-      console.log(
-        '💡 トークンエスクロー完了時にTrustLineが自動作成される場合があります',
-      );
+    // 受取人がトークンの発行者自身の場合、TrustLineは存在しない（発行者に戻ったトークンは償却される）
+    if (recipient.address === latestEscrow.Amount.issuer) {
+      console.log('💡 受取人はトークンの発行者のため、TrustLineは不要です');
     } else {
-      console.log(
-        `💎 現在のTrustLine残高: ${existingTrustLine.balance} ${latestEscrow.Amount.currency}`,
+      // 受取人のTrustLineを確認
+      const trustLines = await client.request({
+        command: 'account_lines',
+        account: recipient.address,
+      });
+
+      const existingTrustLine = trustLines.result.lines.find(
+        (line: AccountLinesTrustline) =>
+          line.currency === latestEscrow.Amount.currency &&
+          line.account === latestEscrow.Amount.issuer,
       );
+
+      if (!existingTrustLine) {
+        console.log('⚠️  受取人にTrustLineが存在しません');
+        console.log(
+          '💡 トークンエスクロー完了時にTrustLineが自動作成される場合があります',
+        );
+      } else {
+        console.log(
+          `💎 現在のTrustLine残高: ${existingTrustLine.balance} ${latestEscrow.Amount.currency}`,
+        );
+      }
     }
 
     // エスクローを作成したトランザクションを取得してSequenceを取得
@@ -108,7 +112,15 @@ async function finishTokenEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
     console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
 
     // エスクロー完了トランザクション
@@ -145,24 +157,33 @@ async function finishTokenEscrow(): Promise<boolean> {
     console.log(`🔗 トランザクションハッシュ: ${response.result.hash}`);
     logExplorerUrl(response.result.hash);
 
-    // 受取人のTrustLine残高確認
-    const updatedTrustLines = await client.request({
-      command: 'account_lines',
-      account: recipient.address,
-    });
-
-    const updatedTrustLine = updatedTrustLines.result.lines.find(
-      (line: AccountLinesTrustline) =>
-        line.currency === latestEscrow.Amount.currency &&
-        line.account === latestEscrow.Amount.issuer,
-    );
-
-    if (updatedTrustLine) {
+    // 受取人がトークンの発行者自身の場合、TrustLineは存在しない（発行者に戻ったトークンは償却される）
+    if (recipient.address === latestEscrow.Amount.issuer) {
       console.log(
-        `💰 受取人の新しいTrustLine残高: ${updatedTrustLine.balance} ${latestEscrow.Amount.currency}`,
+        '💡 受取人はトークンの発行者のため、受け取ったトークンは償却（発行残高から減少）されます',
       );
     } else {
-      console.log('⚠️  TrustLineが見つかりません。認証が必要な場合があります。');
+      // 受取人のTrustLine残高確認
+      const updatedTrustLines = await client.request({
+        command: 'account_lines',
+        account: recipient.address,
+      });
+
+      const updatedTrustLine = updatedTrustLines.result.lines.find(
+        (line: AccountLinesTrustline) =>
+          line.currency === latestEscrow.Amount.currency &&
+          line.account === latestEscrow.Amount.issuer,
+      );
+
+      if (updatedTrustLine) {
+        console.log(
+          `💰 受取人の新しいTrustLine残高: ${updatedTrustLine.balance} ${latestEscrow.Amount.currency}`,
+        );
+      } else {
+        console.log(
+          '⚠️  TrustLineが見つかりません。認証が必要な場合があります。',
+        );
+      }
     }
     return true;
   } catch (error) {
