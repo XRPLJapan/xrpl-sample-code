@@ -1,5 +1,6 @@
 import {
   type Batch,
+  BatchFlags,
   Client,
   dropsToXrp,
   GlobalFlags,
@@ -92,7 +93,7 @@ export async function batchIndependent(): Promise<boolean> {
     const batchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00080000, // tfIndependent (524288)
+      Flags: BatchFlags.tfIndependent,
       RawTransactions: innerTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 

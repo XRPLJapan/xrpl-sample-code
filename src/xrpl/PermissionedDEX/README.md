@@ -3,7 +3,7 @@
 XRPLのPermissioned DEX（許可型分散取引所）を利用したオファー作成のサンプルコード集です。
 Permissioned DEXにより、規制された企業がコンプライアンスに準拠しながらXRPL上で取引できます。
 
-**注意:** 現在、Mainnet/TestnetではPermissionedDEX Amendmentは有効になっていません。
+**注意:** 2026/12/09 現在、PermissionedDEX AmendmentはMainnet / Testnet / Devnetのすべてで有効です。
 
 - **Open Offer**: 従来のオープンDEXでのオファー作成（誰でもアクセス可能）
 - **Permissioned Offer**: 特定のドメインID内でのみ取引可能なオファー

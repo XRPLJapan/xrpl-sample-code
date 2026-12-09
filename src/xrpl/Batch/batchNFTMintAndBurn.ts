@@ -1,5 +1,6 @@
 import {
   type Batch,
+  BatchFlags,
   Client,
   convertStringToHex,
   GlobalFlags,
@@ -81,7 +82,7 @@ export async function batchNFTMintAndBurn(): Promise<boolean> {
     const mintBatchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00080000, // tfIndependent
+      Flags: BatchFlags.tfIndependent,
       RawTransactions: mintTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 
@@ -164,7 +165,7 @@ export async function batchNFTMintAndBurn(): Promise<boolean> {
     const burnBatchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00080000, // tfIndependent
+      Flags: BatchFlags.tfIndependent,
       RawTransactions: burnTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 

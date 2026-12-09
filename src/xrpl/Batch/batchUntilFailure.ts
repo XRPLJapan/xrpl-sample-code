@@ -1,5 +1,6 @@
 import {
   type Batch,
+  BatchFlags,
   Client,
   GlobalFlags,
   hashes,
@@ -104,7 +105,7 @@ export async function batchUntilFailure(): Promise<boolean> {
     const batchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00040000, // tfUntilFailure (262144)
+      Flags: BatchFlags.tfUntilFailure,
       RawTransactions: innerTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 
