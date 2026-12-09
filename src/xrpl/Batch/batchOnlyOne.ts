@@ -1,6 +1,7 @@
 import {
   type Batch,
   Client,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -54,7 +55,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('3'), // 3 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '',
         Fee: '0',
       },
@@ -63,7 +64,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('2'), // 2 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -72,7 +73,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('1'), // 1 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },

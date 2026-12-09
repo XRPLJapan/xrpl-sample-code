@@ -1,6 +1,7 @@
 import {
   type Batch,
   Client,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -61,7 +62,7 @@ export async function batchAllOrNothing(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('1'), // 1 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '', // 空文字列（内部トランザクションは署名なし）
         Fee: '0', // 0に設定（外部トランザクションで支払われる）
       },
@@ -71,7 +72,7 @@ export async function batchAllOrNothing(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '', // 空文字列
         Fee: '0', // 0に設定
       },
@@ -83,7 +84,7 @@ export async function batchAllOrNothing(): Promise<boolean> {
       //   Account: issuer.address,
       //   Destination: user.address,
       //   Amount: xrpToDrops('999999'), // 非現実的な大きな金額 → 残高不足で失敗
-      //   Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+      //   Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
       //   SigningPubKey: '', // 空文字列
       //   Fee: '0', // 0に設定
       // },

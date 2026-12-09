@@ -2,6 +2,7 @@ import {
   type Batch,
   Client,
   convertStringToHex,
+  GlobalFlags,
   hashes,
   type NFTokenBurn,
   type NFTokenMint,
@@ -65,7 +66,7 @@ export async function batchNFTMintAndBurn(): Promise<boolean> {
       Flags:
         NFTokenMintFlags.tfBurnable |
         NFTokenMintFlags.tfTransferable |
-        0x40000000, // NFTフラグ + tfInnerBatchTxn
+        GlobalFlags.tfInnerBatchTxn, // NFTフラグ + tfInnerBatchTxn
       TransferFee: 0,
       NFTokenTaxon: 0,
       SigningPubKey: '',
@@ -150,7 +151,7 @@ export async function batchNFTMintAndBurn(): Promise<boolean> {
       TransactionType: 'NFTokenBurn',
       Account: issuer.address,
       NFTokenID: nftokenID,
-      Flags: 0x40000000, // tfInnerBatchTxn
+      Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn
       SigningPubKey: '',
       Fee: '0',
     }));

@@ -2,6 +2,7 @@ import {
   type Batch,
   Client,
   dropsToXrp,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -55,7 +56,7 @@ export async function batchIndependent(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.3'), // 0.3 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '',
         Fee: '0',
       },
@@ -64,7 +65,7 @@ export async function batchIndependent(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.4'), // 0.4 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -73,7 +74,7 @@ export async function batchIndependent(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },

@@ -112,7 +112,8 @@ src/
     │
     ├── MPTokens/     # Multi-Purpose Tokens
     │   ├── mptokenIssuanceCreate.ts
-    │   ├── mptokenAuthorize.ts
+    │   ├── mptokenAuthorizeByUser.ts
+    │   ├── mptokenAuthorizeByIssuer.ts
     │   ├── mptokenPayment.ts
     │   ├── mptokenClawback.ts
     │   ├── mptokenIssuanceDestroy.ts
@@ -174,6 +175,6 @@ src/
 | 項目 | 値 |
 |------|-----|
 | ネットワーク | XRPL Devnet (wss://s.devnet.rippletest.net:51233) |
-| rippled | v2.5.0 |
+| rippled | v3.5.0 |
 | xrpl.js | package.json参照 |
 | Node.js | LTS推奨 |

@@ -1,6 +1,7 @@
 import {
   type Batch,
   Client,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -59,7 +60,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '',
         Fee: '0',
       },
@@ -68,7 +69,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('999999'), // 999999 XRP - 残高不足で失敗
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -77,7 +78,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP - Until Failureモードのためスキップされる
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
