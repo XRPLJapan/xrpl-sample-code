@@ -39,7 +39,7 @@ async function createTokenEscrow(): Promise<boolean> {
 
     // ウォレットの初期化
     const sender = Wallet.fromSeed(env.USER_SEED);
-    const recipient = Wallet.fromSeed(env.ISUEER_SEED);
+    const recipient = Wallet.fromSeed(env.ISSUER_SEED);
 
     console.log(`📤 送信者: ${sender.address}`);
     console.log(`📥 受取人: ${recipient.address}`);

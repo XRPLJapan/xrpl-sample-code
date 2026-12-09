@@ -18,7 +18,7 @@ export async function nftokenMintOffer(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED); // 発行者
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED); // 発行者
     const buyer = Wallet.fromSeed(env.USER_SEED); // 購入者
 
     // XRPLネットワークに接続

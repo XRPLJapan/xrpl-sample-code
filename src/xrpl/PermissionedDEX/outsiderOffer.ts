@@ -22,7 +22,7 @@ export async function outsiderOffer(): Promise<boolean> {
     }
 
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
     const outsider = Wallet.fromSeed(env.OUTSIDER_SEED);
 
     // XRPLネットワークに接続

@@ -35,7 +35,7 @@ async function enableTrustLineLocking() {
     console.log('🚀 XRP Ledgerに接続しました');
 
     // 発行者ウォレットの初期化
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
 
     console.log(`🏦 発行者アカウント: ${issuer.address}`);
 

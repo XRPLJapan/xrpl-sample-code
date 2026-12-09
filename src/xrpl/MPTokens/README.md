@@ -208,7 +208,7 @@ npx tsx src/xrpl/MPTokens/mptokenIssuanceDestroy.ts
 
 1. **Amendment要件**: MPTokensV1 Amendmentが有効なネットワークでのみ動作します
 2. **環境変数**: すべてのスクリプトは`.env`ファイルから設定を読み込みます
-   - `ISUEER_SEED`: 発行者のシークレット
+   - `ISSUER_SEED`: 発行者のシークレット
    - `USER_SEED`: ユーザーのシークレット
    - `MPT_ISSUANCE_ID`: MPTokenIssuanceID（`mptokenIssuanceCreate.ts`実行後に設定）
 3. **認可フロー**: 

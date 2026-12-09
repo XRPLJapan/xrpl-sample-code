@@ -19,7 +19,7 @@ export async function delegateSet(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED); // 委任者（権限を与える側）
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED); // 委任者（権限を与える側）
     const user = Wallet.fromSeed(env.USER_SEED); // 代理人（権限を受け取る側）
 
     // XRPLネットワークに接続

@@ -27,7 +27,7 @@ export async function delegatedAccountDomainSet(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED); // 委任者
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED); // 委任者
     const user = Wallet.fromSeed(env.USER_SEED); // 代理人
 
     // XRPLネットワークに接続

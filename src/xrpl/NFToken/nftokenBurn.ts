@@ -11,7 +11,7 @@ export async function nftokenBurn(): Promise<boolean> {
 
   try {
     // ウォレット作成（NFT所有者）
-    const owner = Wallet.fromSeed(env.ISUEER_SEED);
+    const owner = Wallet.fromSeed(env.ISSUER_SEED);
 
     // XRPLネットワークに接続
     await client.connect();

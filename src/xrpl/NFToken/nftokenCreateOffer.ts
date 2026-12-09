@@ -17,7 +17,7 @@ export async function nftokenCreateOffer(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const seller = Wallet.fromSeed(env.ISUEER_SEED); // NFT所有者（売却者）
+    const seller = Wallet.fromSeed(env.ISSUER_SEED); // NFT所有者（売却者）
     // const buyer = Wallet.fromSeed(env.USER_SEED); // 購入者（オプション）
 
     // XRPLネットワークに接続
