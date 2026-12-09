@@ -1,6 +1,6 @@
 # XRPL サンプルコード集
 
-XRPLの主要機能（ウォレット作成/管理、送金、TrustSet、Credential、NFT等）をテストできるシナリオベースのサンプルコード集です。
+XRPLの主要機能（ウォレット作成/管理、送金、TrustSet、Credential、NFT、権限委任等）をテストできるシナリオベースのサンプルコード集です。
 
 ## 📑 目次
 - [🚀 クイックスタート](#-クイックスタート)
@@ -102,6 +102,13 @@ src/
     │   ├── credentialDelete.ts
     │   └── README.md
     │
+    ├── Delegate/     # 権限委任（Permission Delegation）
+    │   ├── delegateSet.ts
+    │   ├── delegatedPayment.ts
+    │   ├── delegatedAccountDomainSet.ts
+    │   ├── delegateRevoke.ts
+    │   └── README.md
+    │
     ├── Escrow/       # エスクロー（XRP・トークン）
     │   ├── escrowCreate.ts
     │   ├── escrowFinish.ts
@@ -161,6 +168,7 @@ src/
 - [AccountSet](src/xrpl/AccountSet/README.md) - アカウント設定機能（フラグ管理）
 - [Batch](src/xrpl/Batch/README.md) - バッチトランザクション（複数トランザクションの一括実行）
 - [Credentials](src/xrpl/Credentials/README.md) - 検証可能な資格情報管理機能
+- [Delegate](src/xrpl/Delegate/README.md) - 権限委任（代理人によるトランザクション送信）機能
 - [Escrow](src/xrpl/Escrow/README.md) - エスクロー機能（XRP・トークン条件付き支払い）
 - [MPTokens](src/xrpl/MPTokens/README.md) - Multi-Purpose Tokens（MPT）発行・管理機能
 - [NFToken](src/xrpl/NFToken/README.md) - NFT発行・管理機能
