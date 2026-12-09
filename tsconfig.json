@@ -8,7 +8,7 @@
     // Environment Settings
     "module": "esnext",
     "target": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "lib": ["esnext"],
 
     // Other Outputs
