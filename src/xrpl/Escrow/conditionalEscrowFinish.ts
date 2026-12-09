@@ -1,18 +1,18 @@
-import {
-  Client,
-  Wallet,
-  dropsToXrp,
-  rippleTimeToISOTime,
-  isoTimeToRippleTime,
-} from 'xrpl';
-import type { EscrowFinish, Transaction, TxResponse } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
-import { getNetworkUrl } from '../../config/network';
-import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
-import { logExplorerUrl } from '../../lib/logger';
 // @ts-ignore - five-bells-condition has no type definitions
 import * as cc from 'five-bells-condition';
+import type { EscrowFinish, Transaction, TxResponse } from 'xrpl';
+import {
+  Client,
+  dropsToXrp,
+  isoTimeToRippleTime,
+  rippleTimeToISOTime,
+  Wallet,
+} from 'xrpl';
+import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
+import { env } from '../../config/env';
+import { getNetworkUrl } from '../../config/network';
+import { logExplorerUrl } from '../../lib/logger';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * 条件付きXRPエスクローを完了するスクリプト
@@ -23,11 +23,24 @@ import * as cc from 'five-bells-condition';
  * 3. 正しいFulfillmentでエスクローを完了
  * 4. 受取人にXRPが送信される
  *
- * ⚠️ 重要: このスクリプトを実行する前に、エスクロー作成時に生成された
- *          Fulfillmentを準備してください。
+ * 使い方: conditionalEscrowCreate.ts の実行時に表示された Preimage を引数に渡します
+ *   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts <PREIMAGE>
  */
 
 async function finishConditionalEscrow(): Promise<boolean> {
+  // 引数からPreimage（32バイト = 16進数64文字）を受け取る
+  // 不正な値のまま送信すると、手数料を払ったうえで tecCRYPTOCONDITION_ERROR になるため、送信前に検証する
+  const preimageHex = process.argv[2];
+  if (!preimageHex || !/^[0-9A-Fa-f]{64}$/.test(preimageHex)) {
+    console.error(
+      '❌ Preimageを引数に指定してください（conditionalEscrowCreate.ts の実行時に表示された16進数64文字の値）',
+    );
+    console.error(
+      '   例: npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts 0123...ABCD',
+    );
+    return false;
+  }
+
   // ネットワーク接続
   const network = getNetworkUrl();
   const client = new Client(network.ws);
@@ -103,19 +116,8 @@ async function finishConditionalEscrow(): Promise<boolean> {
 
     console.log('✅ 条件付きエスクローが利用可能です');
 
-    // 実際のアプリケーションでは、コマンドライン引数やファイルから読み込むことを推奨
-    // このサンプルでは、エスクロー作成時に生成されたFulfillmentを使用
-    // 注意: このFulfillmentはエスクロー作成時に生成されたものと一致する必要があります
-
-    // デモ用: エスクロー作成時に使用されたのと同じpreimageからFulfillmentを再生成
-    // 実際の使用時は、エスクロー作成時に生成されたFulfillmentを保存して使用してください
-
-    // ⚠️ 重要: 以下のpreimageは、conditionalEscrowCreate.tsを実行した際に
-    //          コンソールに表示された「Preimage」の値に置き換えてください
-    const preimageData = Buffer.from(
-      'MY_PREIMAGE_HERE', // conditionalEscrowCreate.tsで生成されたpreimageを使用
-      'hex',
-    );
+    // エスクロー作成時と同じPreimageからFulfillmentを再生成
+    const preimageData = Buffer.from(preimageHex, 'hex');
     const myFulfillment = new (cc as any).PreimageSha256();
     myFulfillment.setPreimage(preimageData);
     const fulfillment = myFulfillment

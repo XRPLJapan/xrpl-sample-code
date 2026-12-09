@@ -1,22 +1,21 @@
-import {
-  Client,
-  Wallet,
-  xrpToDrops,
-  dropsToXrp,
-  isoTimeToRippleTime,
-  rippleTimeToISOTime,
-} from 'xrpl';
-import type { EscrowCreate } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
-import { getNetworkUrl } from '../../config/network';
-import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
-import { logExplorerUrl } from '../../lib/logger';
 import * as crypto from 'crypto';
-
 // five-bells-conditionライブラリを動的にインポート
 // @ts-ignore - five-bells-condition has no type definitions
 import * as cc from 'five-bells-condition';
+import type { EscrowCreate } from 'xrpl';
+import {
+  Client,
+  dropsToXrp,
+  isoTimeToRippleTime,
+  rippleTimeToISOTime,
+  Wallet,
+  xrpToDrops,
+} from 'xrpl';
+import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
+import { env } from '../../config/env';
+import { getNetworkUrl } from '../../config/network';
+import { logExplorerUrl } from '../../lib/logger';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * 条件付きXRPエスクローを作成するスクリプト
@@ -177,10 +176,13 @@ async function createConditionalEscrow(): Promise<boolean> {
 
     // Fulfillmentの保存方法を説明
     console.log('\n📝 次のステップ:');
-    console.log('1. 上記のFulfillmentを安全に保存してください');
-    console.log('2. 60秒後（FinishAfter時間経過後）に以下のコマンドを実行:');
-    console.log('   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts');
-    console.log('3. その際に保存したFulfillmentが必要です');
+    console.log('1. 上記のPreimageを安全に保存してください');
+    console.log(
+      '2. 60秒後（FinishAfter時間経過後）に、保存したPreimageを引数にして以下のコマンドを実行:',
+    );
+    console.log(
+      `   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts ${preimageData.toString('hex').toUpperCase()}`,
+    );
     return true;
   } catch (error) {
     console.error('❌ エラーが発生しました:', error);

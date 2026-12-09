@@ -248,8 +248,11 @@ npx tsx src/xrpl/Escrow/conditionalEscrowCreate.ts
 #### 2. 条件付きXRPエスクローの完了
 
 ```bash
-npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts
+npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts <PREIMAGE>
 ```
+
+`<PREIMAGE>` には、`conditionalEscrowCreate.ts` の実行時に表示された「Preimage」（16進数64文字）を指定します。
+指定がない場合や形式が正しくない場合は、トランザクションを送信せずに終了します。
 
 **機能:**
 - FinishAfter時間が経過した条件付きエスクローを完了
@@ -258,7 +261,7 @@ npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts
 - エスクローオブジェクトが削除される
 
 **前提条件:**
-- エスクロー作成時に生成されたFulfillmentが必要
+- エスクロー作成時に生成されたPreimageが必要（引数で指定）
 - FinishAfter時間が経過している
 
 **予想される結果:**
@@ -354,9 +357,9 @@ npx tsx src/xrpl/Escrow/tokenEscrowCancel.ts
 
 ### 条件付きXRPエスクローの場合
 1. **条件付きエスクロー作成**: `conditionalEscrowCreate.ts`を実行
-2. **Fulfillment保存**: 生成されたFulfillmentを安全に保存
+2. **Preimage保存**: 生成されたPreimageを安全に保存
 3. **待機**: FinishAfter時間（1分）を待つ
-4. **条件付きエスクロー完了**: `conditionalEscrowFinish.ts`を実行（Fulfillmentが必要）
+4. **条件付きエスクロー完了**: `conditionalEscrowFinish.ts <PREIMAGE>`を実行
    - または
 5. **エスクローキャンセル**: `escrowCancel.ts`を実行（期限切れ後）
 
