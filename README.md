@@ -77,6 +77,7 @@ src/
 │   └── network.ts    # ネットワーク設定
 │
 ├── lib/              # ユーティリティ
+│   ├── findLatestEscrow.ts    # 種類別に最新のエスクローを取得
 │   ├── getBatchTxStatus.ts    # Batch内部トランザクションの結果取得
 │   ├── logger.ts              # ログ出力機能
 │   └── validateTransaction.ts # トランザクション結果の検証
