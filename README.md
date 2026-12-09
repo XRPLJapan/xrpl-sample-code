@@ -77,8 +77,9 @@ src/
 │   └── network.ts    # ネットワーク設定
 │
 ├── lib/              # ユーティリティ
-│   ├── logger.ts     # ログ出力機能
-│   └── xrplClient.ts # XRPLクライアント作成
+│   ├── getBatchTxStatus.ts    # Batch内部トランザクションの結果取得
+│   ├── logger.ts              # ログ出力機能
+│   └── validateTransaction.ts # トランザクション結果の検証
 │
 └── xrpl/             # XRPL機能実装
     ├── Batch/        # バッチトランザクション
@@ -175,6 +176,6 @@ src/
 | 項目 | 値 |
 |------|-----|
 | ネットワーク | XRPL Devnet (wss://s.devnet.rippletest.net:51233) |
-| rippled | v3.5.0 |
+| rippled | Devnet / Testnet: 3.5.0-rc6、Mainnet: 3.4.1（2026/12/09 時点。最新リリースは 3.5.0） |
 | xrpl.js | package.json参照 |
 | Node.js | v26 LTS 推奨（`.nvmrc`）。最低 22.12.0（xrpl.js の次期リリースで Node.js 20 のサポートが終了予定） |
