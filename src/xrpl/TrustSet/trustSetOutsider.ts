@@ -23,7 +23,7 @@ export async function trustSetOutsider(): Promise<boolean> {
 
     // ウォレット作成
     const outsider = Wallet.fromSeed(env.OUTSIDER_SEED);
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
 
     // XRPLネットワークに接続
     await client.connect();

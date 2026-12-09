@@ -15,6 +15,17 @@ XRP Ledgerのエスクロー（預託機能）を使用して、XRPやトーク�
 - **Trust Line Tokens（IOU）**: 発行者が発行する従来のトークン
 - **Multi-Purpose Tokens（MPT）**: より柔軟な機能を持つ新しいトークンタイプ
 
+### 操作対象のエスクローの選び方
+完了・キャンセル用のスクリプトは、送信者のアカウントにあるエスクローを種類で絞り込み、最も新しいもの（`PreviousTxnLgrSeq` が最大のもの）を操作します（`src/lib/findLatestEscrow.ts`）。
+同じアカウントに複数のエスクローがあっても、別の種類のエスクローを操作することはありません。
+
+| スクリプト | 対象 |
+|-----------|------|
+| `escrowFinish.ts` | XRPエスクロー（Conditionなし） |
+| `conditionalEscrowFinish.ts` | 条件付きXRPエスクロー（Conditionあり） |
+| `escrowCancel.ts` | XRPエスクロー（Conditionの有無を問わない） |
+| `tokenEscrowFinish.ts` / `tokenEscrowCancel.ts` | トークン（IOU）エスクロー |
+
 ## ⏰ FinishAfterとCancelAfterの詳細
 
 エスクローのタイミング制御には、`FinishAfter`と`CancelAfter`の2つのフィールドが使用されます。
@@ -215,7 +226,7 @@ npx tsx src/xrpl/Escrow/escrowCancel.ts
 ```
 
 **機能:**
-- 期限切れエスクローをキャンセル
+- 期限切れのXRPエスクローをキャンセル（通常・条件付きの両方が対象）
 - 送信者にXRPが返却される
 - エスクローオブジェクトが削除される
 
@@ -243,13 +254,16 @@ npx tsx src/xrpl/Escrow/conditionalEscrowCreate.ts
 **予想される結果:**
 - 条件付きエスクローオブジェクトが作成される
 - ConditionとFulfillmentが生成される
-- Fulfillmentが安全に保存される（完了時に必要）
+- 完了時に必要なPreimageと、完了用のコマンドが表示される
 
 #### 2. 条件付きXRPエスクローの完了
 
 ```bash
-npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts
+npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts <PREIMAGE>
 ```
+
+`<PREIMAGE>` には、`conditionalEscrowCreate.ts` の実行時に表示された「Preimage」（16進数64文字）を指定します。
+指定がない場合や形式が正しくない場合は、トランザクションを送信せずに終了します。
 
 **機能:**
 - FinishAfter時間が経過した条件付きエスクローを完了
@@ -258,7 +272,7 @@ npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts
 - エスクローオブジェクトが削除される
 
 **前提条件:**
-- エスクロー作成時に生成されたFulfillmentが必要
+- エスクロー作成時に生成されたPreimageが必要（引数で指定）
 - FinishAfter時間が経過している
 
 **予想される結果:**
@@ -354,9 +368,9 @@ npx tsx src/xrpl/Escrow/tokenEscrowCancel.ts
 
 ### 条件付きXRPエスクローの場合
 1. **条件付きエスクロー作成**: `conditionalEscrowCreate.ts`を実行
-2. **Fulfillment保存**: 生成されたFulfillmentを安全に保存
+2. **Preimage保存**: 生成されたPreimageを安全に保存
 3. **待機**: FinishAfter時間（1分）を待つ
-4. **条件付きエスクロー完了**: `conditionalEscrowFinish.ts`を実行（Fulfillmentが必要）
+4. **条件付きエスクロー完了**: `conditionalEscrowFinish.ts <PREIMAGE>`を実行
    - または
 5. **エスクローキャンセル**: `escrowCancel.ts`を実行（期限切れ後）
 
@@ -386,7 +400,7 @@ npx tsx src/xrpl/Escrow/tokenEscrowCancel.ts
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
 | `USER_SEED` | 送信者アカウントのシード | ✅ |
-| `ISUEER_SEED` | 受取人アカウントのシード | ✅ |
+| `ISSUER_SEED` | 受取人アカウントのシード | ✅ |
 | `IOU_CURRENCY` | IOU通貨コード（トークンエスクローのみ） | ✅ |
 
 **注意**: エスクローの時間設定（FinishAfter、CancelAfter）はコード内で直接指定されています。
@@ -587,7 +601,7 @@ npx tsx src/xrpl/AccountSet/enableTrustLineLocking.ts
 |-------------|------|--------|
 | `temBAD_EXPIRATION` | 期限設定無効 | 未来の時間を指定する |
 | `tecNO_ENTRY` | エスクローなし | エスクローIDを確認する |
-| `tecCRYPTOCONDITION_ERROR` | 暗号条件エラー | 正しいFulfillmentを確認する |
+| `tecCRYPTOCONDITION_ERROR` | 暗号条件エラー | 作成時に表示されたPreimageを指定しているか確認する |
 | `tecINVALID_ACCOUNT` | 無効なアカウント | アカウント情報を確認する |
 | `temDISABLED` | Amendmentが無効 | TokenEscrow Amendmentが有効か確認する |
 

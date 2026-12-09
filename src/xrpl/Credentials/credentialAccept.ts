@@ -16,7 +16,7 @@ export async function credentialAccept(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
     const user = Wallet.fromSeed(env.USER_SEED);
 
     // XRPLネットワークに接続

@@ -1,4 +1,4 @@
-import { Client, xrpToDrops, type OfferCreate, Wallet } from 'xrpl';
+import { Client, type OfferCreate, Wallet, xrpToDrops } from 'xrpl';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
 import { logExplorerUrl } from '../../lib/logger';
@@ -22,7 +22,7 @@ export async function outsiderOffer(): Promise<boolean> {
     }
 
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
     const outsider = Wallet.fromSeed(env.OUTSIDER_SEED);
 
     // XRPLネットワークに接続

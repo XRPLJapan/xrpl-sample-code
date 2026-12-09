@@ -22,10 +22,15 @@ npx tsx src/xrpl/MPTokens/mptokenIssuanceCreate.ts
 - `AssetScale`: トークンの小数点以下の桁数（0-19）
 - `MaximumAmount`: 最大供給量（オプション）
 - `TransferFee`: 転送手数料（0-50000、つまり0-50%）
-- `MPTokenMetadata`: トークンのメタデータ（オプション、XLS-89d標準推奨）
+- `MPTokenMetadata`: トークンのメタデータ（オプション、XLS-89標準推奨。最大1024バイト）
 
-**MPTokenMetadata（XLS-89d標準 - 国債の例）:**
-現在、XLS-89dでメタデータ構造の標準化が検討されています。この標準に準拠することで、ExplorerやIndexerでの検出性が向上します。
+**MPTokenMetadata（XLS-89標準 - 国債の例）:**
+XLS-89はMPTメタデータの構造を定めた標準です。この標準に準拠することで、ExplorerやIndexerでの検出性が向上します。
+
+サンプルでは、xrpl.js の以下のユーティリティを使用しています。
+- `encodeMPTokenMetadata`: 下記のキーをXLS-89のコンパクトキー（`ticker` → `t`、`name` → `n`、`asset_class` → `ac` など）に変換し、16進数にエンコード
+- `validateMPTokenMetadata`: エンコード済みメタデータがXLS-89に沿っているか検証（問題があれば警告メッセージの配列を返す）
+- `decodeMPTokenMetadata`: レジャー上のメタデータを読みやすいキーに戻してデコード
 
 ```json
 {
@@ -36,15 +41,15 @@ npx tsx src/xrpl/MPTokens/mptokenIssuanceCreate.ts
   "asset_class": "rwa",                               // 必須: Real World Assets
   "asset_subclass": "treasury",                       // asset_class='rwa'の場合は必須
   "issuer_name": "Japan Treasury Co.",                // 必須: 発行者名
-  "urls": [                                           // オプション: 関連URLリスト
+  "uris": [                                           // オプション: 関連URIリスト（uri / category / title）
     {
-      "url": "https://japan-treasury.co/jgb10y",
-      "type": "website",
+      "uri": "https://japan-treasury.co/jgb10y",
+      "category": "website",
       "title": "Product Page"
     },
     {
-      "url": "https://japan-treasury.co/docs",
-      "type": "docs",
+      "uri": "https://japan-treasury.co/docs",
+      "category": "docs",
       "title": "Bond Token Documentation"
     }
   ],
@@ -202,13 +207,13 @@ npx tsx src/xrpl/MPTokens/mptokenIssuanceDestroy.ts
 - [XRPL - MPTokenIssuanceCreate](https://xrpl.org/ja/docs/references/protocol/transactions/types/mptokenissuancecreate/)
 - [XRPL - MPTokenAuthorize](https://xrpl.org/ja/docs/references/protocol/transactions/types/mptokenauthorize/)
 - [XRPL - Clawback](https://xrpl.org/ja/docs/references/protocol/transactions/types/clawback/)
-- [XLS-89d Standard](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0089-multi-purpose-token-metadata-schema)
+- [XLS-89 Standard](https://github.com/XRPLF/XRPL-Standards/tree/master/XLS-0089-multi-purpose-token-metadata-schema)
 
 ## 📝 注意事項
 
 1. **Amendment要件**: MPTokensV1 Amendmentが有効なネットワークでのみ動作します
 2. **環境変数**: すべてのスクリプトは`.env`ファイルから設定を読み込みます
-   - `ISUEER_SEED`: 発行者のシークレット
+   - `ISSUER_SEED`: 発行者のシークレット
    - `USER_SEED`: ユーザーのシークレット
    - `MPT_ISSUANCE_ID`: MPTokenIssuanceID（`mptokenIssuanceCreate.ts`実行後に設定）
 3. **認可フロー**: 
@@ -216,7 +221,7 @@ npx tsx src/xrpl/MPTokens/mptokenIssuanceDestroy.ts
    - `tfMPTRequireAuth`フラグを設定した場合、発行者認可（`mptokenAuthorizeByIssuer.ts`）も必要
 4. **Clawback**: `tfMPTCanClawback`フラグを設定すると、発行者がMPTを取り戻せます
 5. **破棄条件**: MPTを破棄するには、すべての保有者が保有していない状態（OutstandingAmount = 0）が必要です
-6. **不可逆的な操作**: 一度設定したフラグは変更できないため、慎重に設定してください
-7. **メタデータ標準**: XLS-89d標準に準拠することで、ExplorerやIndexerでの検出性が向上します
+6. **不可逆的な操作**: 一度設定したフラグは原則として変更できないため、慎重に設定してください（DynamicMPT Amendmentが有効なネットワークでは、`MPTokenIssuanceSet` で一部のフラグを変更できます。2026/12/09 時点ではDevnetのみ有効）
+7. **メタデータ標準**: XLS-89標準に準拠することで、ExplorerやIndexerでの検出性が向上します
 8. **残高表示**: 送金・Clawback実行時は、指定したMPTokenIssuanceIDに対する残高のみを表示します
 

@@ -1,10 +1,11 @@
-import { Client, Wallet, rippleTimeToISOTime, isoTimeToRippleTime } from 'xrpl';
 import type { EscrowCancel, Transaction, TxResponse } from 'xrpl';
+import { Client, isoTimeToRippleTime, rippleTimeToISOTime, Wallet } from 'xrpl';
 import type { AccountLinesTrustline } from 'xrpl/dist/npm/models/methods/accountLines';
-import { getNetworkUrl } from '../../config/network';
 import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
+import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * トークンエスクローをキャンセルするスクリプト
@@ -44,22 +45,20 @@ async function cancelTokenEscrow(): Promise<boolean> {
     console.log(`📤 送信者: ${sender.address}`);
 
     // アカウントのエスクローオブジェクトを取得
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'token',
+    );
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ キャンセル可能なトークンエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、CancelAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as any; // Token escrow has Amount as object
 
     if (
       latestEscrow &&
@@ -126,7 +125,15 @@ async function cancelTokenEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
     console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
 
     // エスクローキャンセルトランザクション

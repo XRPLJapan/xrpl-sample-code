@@ -12,7 +12,7 @@ export async function trustSet(): Promise<boolean> {
   try {
     // ウォレット作成
     const user = Wallet.fromSeed(env.USER_SEED);
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
 
     // XRPLネットワークに接続
     await client.connect();

@@ -3,7 +3,7 @@
 XRPLのPermissioned DEX（許可型分散取引所）を利用したオファー作成のサンプルコード集です。
 Permissioned DEXにより、規制された企業がコンプライアンスに準拠しながらXRPL上で取引できます。
 
-**注意:** 現在、Mainnet/TestnetではPermissionedDEX Amendmentは有効になっていません。
+**注意:** 2026/12/09 現在、PermissionedDEX AmendmentはMainnet / Testnet / Devnetのすべてで有効です。
 
 - **Open Offer**: 従来のオープンDEXでのオファー作成（誰でもアクセス可能）
 - **Permissioned Offer**: 特定のドメインID内でのみ取引可能なオファー
@@ -219,7 +219,7 @@ Permissioned DEXを理解するために、以下の3つのアカウントを使
 
 | アカウント | 環境変数 | 役割 | Credentialの有無 | 作成可能なオファー |
 |---------|---------|------|---------------|--------------------|
-| **Issuer（発行者）** | `ISUEER_SEED` | IOU通貨の発行者 | ドメインメンバー ✅ | オープン / パーミッション / ハイブリッド |
+| **Issuer（発行者）** | `ISSUER_SEED` | IOU通貨の発行者 | ドメインメンバー ✅ | オープン / パーミッション / ハイブリッド |
 | **User（ユーザー）** | `USER_SEED` | ドメイン内のトレーダー | ドメインメンバー ✅ | オープン / パーミッション / ハイブリッド |
 | **Outsider（外部者）** | `OUTSIDER_SEED` | ドメイン外のトレーダー | 非メンバー ❌ | オープンのみ |
 

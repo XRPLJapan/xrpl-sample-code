@@ -123,7 +123,7 @@ if (failedTxs.length > 0) {
 
 Batch内の内部トランザクション（InnerTransaction）には以下の要件があります：
 
-1. **tfInnerBatchTxn フラグを設定**: `Flags: 0x40000000` (1073741824)
+1. **tfInnerBatchTxn フラグを設定**: `Flags: GlobalFlags.tfInnerBatchTxn`（`0x40000000` = 1073741824。`import { GlobalFlags } from 'xrpl'`）
 2. **手数料は0**: 内部トランザクションの`Fee`は`"0"`に設定（外部トランザクションで支払われます）
 3. **署名なし**: `SigningPubKey`は空文字列`""`にする必要があります
 
@@ -147,6 +147,8 @@ Batchトランザクションの手数料は以下のように計算されます
 
 ## ⚠️ Amendment要件
 
-Batch トランザクションを使用するには、XRPLネットワークで`Batch` Amendmentが有効になっている必要があります。
-2025/10/20 現在、`Batch` AmendmentはMainnet/Testnetでは有効になっていません。
+Batch トランザクションを使用するには、XRPLネットワークで`BatchV1_1` Amendmentが有効になっている必要があります。
+
+- 当初の`Batch` Amendmentは不具合のため rippled 3.1.1 で廃止（Obsolete）され、`BatchV1_1`に置き換えられました
+- 2026/12/09 現在、`BatchV1_1`はMainnet / Testnet / Devnetのすべてで有効です
 

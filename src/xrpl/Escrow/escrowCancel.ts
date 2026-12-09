@@ -1,16 +1,16 @@
+import type { EscrowCancel, Transaction, TxResponse } from 'xrpl';
 import {
   Client,
-  Wallet,
   dropsToXrp,
-  rippleTimeToISOTime,
   isoTimeToRippleTime,
+  rippleTimeToISOTime,
+  Wallet,
 } from 'xrpl';
-import type { EscrowCancel, Transaction, TxResponse } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
-import { getNetworkUrl } from '../../config/network';
 import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
+import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * XRPエスクローをキャンセルするスクリプト
@@ -35,22 +35,20 @@ async function cancelEscrow(): Promise<boolean> {
     console.log(`📤 送信者: ${sender.address}`);
 
     // アカウントのエスクローオブジェクトを取得
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // XRPエスクロー（通常・条件付きの両方）のうち、最も新しいものを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'anyXrp',
+    );
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ キャンセル可能なエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、CancelAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
     const escrowId = latestEscrow.index;
 
     console.log(`📋 エスクローID: ${escrowId}`);
@@ -90,7 +88,15 @@ async function cancelEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
     console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
 
     // エスクローキャンセルトランザクション

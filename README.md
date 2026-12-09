@@ -46,8 +46,8 @@ npx tsx src/xrpl/Payment/sendIOU.ts
 | `IOU_CURRENCY` | IOU通貨コード（3文字） | `USD`, `JPY`, `EUR` |
 | `MPT_ISSUANCE_ID` | MPToken発行ID | `00000001...` |
 | `DOMAIN_ID` | Permissioned Domain ID | `10A3C32C...` |
-| `ISUEER_SEED` | 発行者アカウントのシード | `sXXXXXXXX...` |
-| `USER_SEED` | ユーザーアカウントのシード（ドメインメンバー） | `sXXXXXXXX...` |
+| `ISSUER_SEED` | 発行者アカウントのシード（Delegateでは委任者） | `sXXXXXXXX...` |
+| `USER_SEED` | ユーザーアカウントのシード（ドメインメンバー。Delegateでは代理人） | `sXXXXXXXX...` |
 | `OUTSIDER_SEED` | 外部ユーザーアカウントのシード（非ドメインメンバー、任意） | `sXXXXXXXX...` |
 
 ### .envファイルの例
@@ -57,7 +57,7 @@ NODE_ENV=devnet
 IOU_CURRENCY=USD
 MPT_ISSUANCE_ID=00000001A1B2C3D4E5F6789012345678901234567890123456789012345678
 DOMAIN_ID=10A3C32C088698C9A42475CB1869940735F4FFAB0753C5065E4270A2328F672A
-ISUEER_SEED=sXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+ISSUER_SEED=sXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 USER_SEED=sYYYYYYYYYYYYYYYYYYYYYYYYYYYY
 OUTSIDER_SEED=sZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ```
@@ -66,6 +66,7 @@ OUTSIDER_SEED=sZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 - `DOMAIN_ID`は`src/xrpl/PermissionedDomains/permissionedDomainSet.ts`を実行して取得したIDを設定してください
 - `MPT_ISSUANCE_ID`は`src/xrpl/MPTokens/mptokenIssuanceCreate.ts`を実行して取得したIDを設定してください
 - `OUTSIDER_SEED`はPermissioned DEXの挙動確認に使用します（必須ではありません）
+- 発行者のシードの環境変数名は `ISSUER_SEED` です。以前の名前 `ISUEER_SEED`（綴り誤り）も当面は使えますが、警告が表示されるため `ISSUER_SEED` に変更してください
 - シード値は絶対に公開しないでください（特にMainnetでの使用時）
 
 ## 🗂️ 全体ディレクトリ構造
@@ -77,8 +78,10 @@ src/
 │   └── network.ts    # ネットワーク設定
 │
 ├── lib/              # ユーティリティ
-│   ├── logger.ts     # ログ出力機能
-│   └── xrplClient.ts # XRPLクライアント作成
+│   ├── findLatestEscrow.ts    # 種類別に最新のエスクローを取得
+│   ├── getBatchTxStatus.ts    # Batch内部トランザクションの結果取得
+│   ├── logger.ts              # ログ出力機能
+│   └── validateTransaction.ts # トランザクション結果の検証
 │
 └── xrpl/             # XRPL機能実装
     ├── Batch/        # バッチトランザクション
@@ -112,7 +115,8 @@ src/
     │
     ├── MPTokens/     # Multi-Purpose Tokens
     │   ├── mptokenIssuanceCreate.ts
-    │   ├── mptokenAuthorize.ts
+    │   ├── mptokenAuthorizeByUser.ts
+    │   ├── mptokenAuthorizeByIssuer.ts
     │   ├── mptokenPayment.ts
     │   ├── mptokenClawback.ts
     │   ├── mptokenIssuanceDestroy.ts
@@ -174,6 +178,6 @@ src/
 | 項目 | 値 |
 |------|-----|
 | ネットワーク | XRPL Devnet (wss://s.devnet.rippletest.net:51233) |
-| rippled | v2.5.0 |
+| rippled | Devnet / Testnet: 3.5.0-rc6、Mainnet: 3.4.1（2026/12/09 時点。最新リリースは 3.5.0） |
 | xrpl.js | package.json参照 |
-| Node.js | LTS推奨 |
+| Node.js | v26 LTS 推奨（`.nvmrc`）。最低 22.12.0（xrpl.js の次期リリースで Node.js 20 のサポートが終了予定） |

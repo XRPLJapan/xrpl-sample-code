@@ -1,18 +1,18 @@
+// @ts-expect-error - five-bells-condition has no type definitions
+import * as cc from 'five-bells-condition';
+import type { EscrowFinish, Transaction, TxResponse } from 'xrpl';
 import {
   Client,
-  Wallet,
   dropsToXrp,
-  rippleTimeToISOTime,
   isoTimeToRippleTime,
+  rippleTimeToISOTime,
+  Wallet,
 } from 'xrpl';
-import type { EscrowFinish, Transaction, TxResponse } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
-import { getNetworkUrl } from '../../config/network';
 import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
+import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
-// @ts-ignore - five-bells-condition has no type definitions
-import * as cc from 'five-bells-condition';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * 条件付きXRPエスクローを完了するスクリプト
@@ -23,11 +23,24 @@ import * as cc from 'five-bells-condition';
  * 3. 正しいFulfillmentでエスクローを完了
  * 4. 受取人にXRPが送信される
  *
- * ⚠️ 重要: このスクリプトを実行する前に、エスクロー作成時に生成された
- *          Fulfillmentを準備してください。
+ * 使い方: conditionalEscrowCreate.ts の実行時に表示された Preimage を引数に渡します
+ *   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts <PREIMAGE>
  */
 
 async function finishConditionalEscrow(): Promise<boolean> {
+  // 引数からPreimage（32バイト = 16進数64文字）を受け取る
+  // 不正な値のまま送信すると、手数料を払ったうえで tecCRYPTOCONDITION_ERROR になるため、送信前に検証する
+  const preimageHex = process.argv[2];
+  if (!preimageHex || !/^[0-9A-Fa-f]{64}$/.test(preimageHex)) {
+    console.error(
+      '❌ Preimageを引数に指定してください（conditionalEscrowCreate.ts の実行時に表示された16進数64文字の値）',
+    );
+    console.error(
+      '   例: npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts 0123...ABCD',
+    );
+    return false;
+  }
+
   // ネットワーク接続
   const network = getNetworkUrl();
   const client = new Client(network.ws);
@@ -38,28 +51,26 @@ async function finishConditionalEscrow(): Promise<boolean> {
 
     // ウォレットの初期化
     const sender = Wallet.fromSeed(env.USER_SEED);
-    const recipient = Wallet.fromSeed(env.ISUEER_SEED);
+    const recipient = Wallet.fromSeed(env.ISSUER_SEED);
 
     console.log(`📤 送信者: ${sender.address}`);
     console.log(`📥 受取人: ${recipient.address}`);
 
     // エスクローオブジェクトは作成者（送信者）のアカウントに保存される
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'conditional',
+    );
 
-    if (escrowObjects.result.account_objects.length === 0) {
+    if (!latestEscrow) {
       console.log('❌ 完了可能な条件付きエスクローが見つかりません');
       console.log(
         '💡 エスクローが存在するか、FinishAfter時間が経過しているか確認してください',
       );
       return false;
     }
-
-    // 最新のエスクローを取得
-    const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
     const escrowId = latestEscrow.index;
 
     console.log(`📋 エスクローID: ${escrowId}`);
@@ -68,7 +79,7 @@ async function finishConditionalEscrow(): Promise<boolean> {
     // Ripple EpochからISO形式に変換して表示
     const finishAfterRippleTime = Number(latestEscrow.FinishAfter);
 
-    if (isNaN(finishAfterRippleTime)) {
+    if (Number.isNaN(finishAfterRippleTime)) {
       console.log('⏰ 利用可能時間: 即座に利用可能（FinishAfter未設定）');
     } else {
       const finishAfterISO = rippleTimeToISOTime(finishAfterRippleTime);
@@ -91,7 +102,10 @@ async function finishConditionalEscrow(): Promise<boolean> {
     // 現在時刻をRipple Epochに変換して比較
     const currentTime = isoTimeToRippleTime(new Date().toISOString());
 
-    if (!isNaN(finishAfterRippleTime) && currentTime < finishAfterRippleTime) {
+    if (
+      !Number.isNaN(finishAfterRippleTime) &&
+      currentTime < finishAfterRippleTime
+    ) {
       const remainingTime = finishAfterRippleTime - currentTime;
       const finishAfterISO = rippleTimeToISOTime(finishAfterRippleTime);
       console.log(`⏳ 条件付きエスクローはまだ利用可能ではありません`);
@@ -103,20 +117,9 @@ async function finishConditionalEscrow(): Promise<boolean> {
 
     console.log('✅ 条件付きエスクローが利用可能です');
 
-    // 実際のアプリケーションでは、コマンドライン引数やファイルから読み込むことを推奨
-    // このサンプルでは、エスクロー作成時に生成されたFulfillmentを使用
-    // 注意: このFulfillmentはエスクロー作成時に生成されたものと一致する必要があります
-
-    // デモ用: エスクロー作成時に使用されたのと同じpreimageからFulfillmentを再生成
-    // 実際の使用時は、エスクロー作成時に生成されたFulfillmentを保存して使用してください
-
-    // ⚠️ 重要: 以下のpreimageは、conditionalEscrowCreate.tsを実行した際に
-    //          コンソールに表示された「Preimage」の値に置き換えてください
-    const preimageData = Buffer.from(
-      'MY_PREIMAGE_HERE', // conditionalEscrowCreate.tsで生成されたpreimageを使用
-      'hex',
-    );
-    const myFulfillment = new (cc as any).PreimageSha256();
+    // エスクロー作成時と同じPreimageからFulfillmentを再生成
+    const preimageData = Buffer.from(preimageHex, 'hex');
+    const myFulfillment = new cc.PreimageSha256();
     myFulfillment.setPreimage(preimageData);
     const fulfillment = myFulfillment
       .serializeBinary()
@@ -132,7 +135,15 @@ async function finishConditionalEscrow(): Promise<boolean> {
       transaction: latestEscrow.PreviousTxnID,
     });
 
-    const offerSequence = createTx.result.tx_json.Sequence!;
+    // エスクロー作成時のSequence（Ticketで作成した場合はTicketSequence）がOfferSequenceになる
+    const offerSequence =
+      createTx.result.tx_json.Sequence ||
+      createTx.result.tx_json.TicketSequence;
+    if (offerSequence === undefined) {
+      throw new Error(
+        'エスクロー作成トランザクションのSequenceを取得できませんでした',
+      );
+    }
     console.log(`🔢 エスクローシーケンス: ${offerSequence}`);
     console.log(`👤 エスクロー作成者: ${latestEscrow.Account}`);
     console.log(`📥 受取人: ${latestEscrow.Destination}`);

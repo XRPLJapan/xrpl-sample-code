@@ -3,7 +3,7 @@
 XRPLで許可型ドメインドメイン（Permissioned Domains）を管理するスクリプト集です。
 ドメインを作成・削除することで、Permissioned DEXやレンディングプロトコルなどの機能でアクセス制御を実現できます。
 
-**注意:** 現在、Mainnet/TestnetではPermissionedDomains Amendmentは有効になっていません。
+**注意:** 2026/12/09 現在、PermissionedDomains AmendmentはMainnet / Testnet / Devnetのすべてで有効です。
 
 - **PermissionedDomainSet**: 許可型ドメインを作成または更新
 - **PermissionedDomainDelete**: 所有するドメインを削除
@@ -23,11 +23,10 @@ Permissioned Domainsを用いると、Permissioned DEXやレンディングプ�
 
 ### 使用例
 
-現在、Permissioned Domainsを使用するメインネットで利用可能なXRP Ledger機能はありません。
-ただし、開発中でドメインを使用する予定のAmendmentには以下が含まれます。
+Permissioned Domainsは以下の機能で使用されます（2026/12/09 時点の状況）。
 
-- Single Asset Vault (XLS-65d) および Lending Protocol (XLS-66d)
-- Permissioned DEXes
+- Permissioned DEX (XLS-81d): Mainnetで有効（[PermissionedDEX](../PermissionedDEX/README.md)を参照）
+- Single Asset Vault (XLS-65d) および Lending Protocol (XLS-66d): Mainnetでは投票中（Single Asset VaultはDevnetで有効）
 
 ## 🚀 実行方法
 

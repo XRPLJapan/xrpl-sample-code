@@ -1,9 +1,9 @@
-import { Client, Wallet } from 'xrpl';
 import type { AccountSet } from 'xrpl';
-import { getNetworkUrl } from '../../config/network';
+import { Client, Wallet } from 'xrpl';
 import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
+import { getNetworkUrl } from '../../config/network';
 import { logExplorerUrl } from '../../lib/logger';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * IOU発行者がTrustLine Lockingを有効化するスクリプト
@@ -35,7 +35,7 @@ async function enableTrustLineLocking() {
     console.log('🚀 XRP Ledgerに接続しました');
 
     // 発行者ウォレットの初期化
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
 
     console.log(`🏦 発行者アカウント: ${issuer.address}`);
 

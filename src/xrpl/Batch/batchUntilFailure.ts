@@ -1,6 +1,8 @@
 import {
   type Batch,
+  BatchFlags,
   Client,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -42,7 +44,7 @@ export async function batchUntilFailure(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
     const user = Wallet.fromSeed(env.USER_SEED);
 
     // XRPLネットワークに接続
@@ -59,7 +61,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '',
         Fee: '0',
       },
@@ -68,7 +70,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('999999'), // 999999 XRP - 残高不足で失敗
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -77,7 +79,7 @@ export async function batchUntilFailure(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('0.5'), // 0.5 XRP - Until Failureモードのためスキップされる
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -103,7 +105,7 @@ export async function batchUntilFailure(): Promise<boolean> {
     const batchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00040000, // tfUntilFailure (262144)
+      Flags: BatchFlags.tfUntilFailure,
       RawTransactions: innerTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 

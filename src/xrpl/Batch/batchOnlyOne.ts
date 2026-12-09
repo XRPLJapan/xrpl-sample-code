@@ -1,6 +1,8 @@
 import {
   type Batch,
+  BatchFlags,
   Client,
+  GlobalFlags,
   hashes,
   type Payment,
   Wallet,
@@ -37,7 +39,7 @@ export async function batchOnlyOne(): Promise<boolean> {
 
   try {
     // ウォレット作成
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
     const user = Wallet.fromSeed(env.USER_SEED);
 
     // XRPLネットワークに接続
@@ -54,7 +56,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('3'), // 3 XRP
-        Flags: 0x40000000, // tfInnerBatchTxn フラグ（必須）
+        Flags: GlobalFlags.tfInnerBatchTxn, // tfInnerBatchTxn フラグ（必須）
         SigningPubKey: '',
         Fee: '0',
       },
@@ -63,7 +65,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('2'), // 2 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -72,7 +74,7 @@ export async function batchOnlyOne(): Promise<boolean> {
         Account: issuer.address,
         Destination: user.address,
         Amount: xrpToDrops('1'), // 1 XRP
-        Flags: 0x40000000,
+        Flags: GlobalFlags.tfInnerBatchTxn,
         SigningPubKey: '',
         Fee: '0',
       },
@@ -93,7 +95,7 @@ export async function batchOnlyOne(): Promise<boolean> {
     const batchTx: Batch = {
       TransactionType: 'Batch',
       Account: issuer.address,
-      Flags: 0x00020000, // tfOnlyOne (131072)
+      Flags: BatchFlags.tfOnlyOne,
       RawTransactions: innerTransactions.map((tx) => ({ RawTransaction: tx })),
     };
 

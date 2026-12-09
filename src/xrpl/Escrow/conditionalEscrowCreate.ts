@@ -1,22 +1,21 @@
+import * as crypto from 'node:crypto';
+// five-bells-conditionライブラリを動的にインポート
+// @ts-expect-error - five-bells-condition has no type definitions
+import * as cc from 'five-bells-condition';
+import type { EscrowCreate } from 'xrpl';
 import {
   Client,
-  Wallet,
-  xrpToDrops,
   dropsToXrp,
   isoTimeToRippleTime,
   rippleTimeToISOTime,
+  Wallet,
+  xrpToDrops,
 } from 'xrpl';
-import type { EscrowCreate } from 'xrpl';
-import type Escrow from 'xrpl/dist/npm/models/ledger/Escrow';
-import { getNetworkUrl } from '../../config/network';
 import { env } from '../../config/env';
-import { validateTransactionResult } from '../../lib/validateTransaction';
+import { getNetworkUrl } from '../../config/network';
+import { findLatestEscrow } from '../../lib/findLatestEscrow';
 import { logExplorerUrl } from '../../lib/logger';
-import * as crypto from 'crypto';
-
-// five-bells-conditionライブラリを動的にインポート
-// @ts-ignore - five-bells-condition has no type definitions
-import * as cc from 'five-bells-condition';
+import { validateTransactionResult } from '../../lib/validateTransaction';
 
 /**
  * 条件付きXRPエスクローを作成するスクリプト
@@ -55,7 +54,7 @@ async function createConditionalEscrow(): Promise<boolean> {
 
     // ウォレットの初期化
     const sender = Wallet.fromSeed(env.USER_SEED);
-    const recipient = Wallet.fromSeed(env.ISUEER_SEED);
+    const recipient = Wallet.fromSeed(env.ISSUER_SEED);
 
     console.log(`📤 送信者: ${sender.address}`);
     console.log(`📥 受取人: ${recipient.address}`);
@@ -147,18 +146,14 @@ async function createConditionalEscrow(): Promise<boolean> {
     logExplorerUrl(response.result.hash);
 
     // エスクローオブジェクトの確認
-    const escrowObjects = await client.request({
-      command: 'account_objects',
-      account: sender.address,
-      type: 'escrow',
-    });
-
-    console.log(
-      `📊 作成されたエスクロー数: ${escrowObjects.result.account_objects.length}`,
+    // 種類（XRP / 条件付き / トークン）で絞り込み、最も新しいエスクローを取得
+    const latestEscrow = await findLatestEscrow(
+      client,
+      sender.address,
+      'conditional',
     );
 
-    if (escrowObjects.result.account_objects.length > 0) {
-      const latestEscrow = escrowObjects.result.account_objects[0]! as Escrow;
+    if (latestEscrow) {
       console.log('📋 最新のエスクロー情報:');
       console.log(`   - エスクローID: ${latestEscrow.index}`);
       console.log(`   - 金額: ${latestEscrow.Amount} drops`);
@@ -177,10 +172,13 @@ async function createConditionalEscrow(): Promise<boolean> {
 
     // Fulfillmentの保存方法を説明
     console.log('\n📝 次のステップ:');
-    console.log('1. 上記のFulfillmentを安全に保存してください');
-    console.log('2. 60秒後（FinishAfter時間経過後）に以下のコマンドを実行:');
-    console.log('   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts');
-    console.log('3. その際に保存したFulfillmentが必要です');
+    console.log('1. 上記のPreimageを安全に保存してください');
+    console.log(
+      '2. 60秒後（FinishAfter時間経過後）に、保存したPreimageを引数にして以下のコマンドを実行:',
+    );
+    console.log(
+      `   npx tsx src/xrpl/Escrow/conditionalEscrowFinish.ts ${preimageData.toString('hex').toUpperCase()}`,
+    );
     return true;
   } catch (error) {
     console.error('❌ エラーが発生しました:', error);

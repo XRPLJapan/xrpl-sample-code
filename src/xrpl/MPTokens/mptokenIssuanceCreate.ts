@@ -1,8 +1,10 @@
 import {
   Client,
-  convertStringToHex,
+  encodeMPTokenMetadata,
   type MPTokenIssuanceCreate,
   MPTokenIssuanceCreateFlags,
+  type MPTokenMetadata,
+  validateMPTokenMetadata,
   Wallet,
 } from 'xrpl';
 import { env } from '../../config/env';
@@ -17,7 +19,7 @@ export async function mptokenIssuanceCreate(): Promise<boolean> {
 
   try {
     // ウォレット作成（発行者）
-    const issuer = Wallet.fromSeed(env.ISUEER_SEED);
+    const issuer = Wallet.fromSeed(env.ISSUER_SEED);
 
     // XRPLネットワークに接続
     await client.connect();
@@ -25,8 +27,8 @@ export async function mptokenIssuanceCreate(): Promise<boolean> {
     console.log('🪙 MPTokenを発行します...');
     console.log(`発行者アドレス: ${issuer.address}`);
 
-    // MPTのメタデータ（XLS-89d標準に準拠 - 国債を想定）
-    const metadata = JSON.stringify({
+    // MPTのメタデータ（XLS-89標準に準拠 - 国債を想定）
+    const metadata: MPTokenMetadata = {
       ticker: 'JGB10Y', // 必須: ティッカーシンボル（10年国債）
       name: 'Japan Government Bond Token', // 必須: トークンの表示名
       desc: 'A yield-bearing token backed by 10-year Japanese Government Bonds with fixed interest payments.', // オプション: 短い説明
@@ -34,16 +36,16 @@ export async function mptokenIssuanceCreate(): Promise<boolean> {
       asset_class: 'rwa', // 必須: 資産クラス（Real World Assets）
       asset_subclass: 'treasury', // asset_class='rwa'の場合は必須
       issuer_name: 'Japan Treasury Co.', // 必須: 発行者名
-      urls: [
+      uris: [
         // オプション: 関連URLのリスト
         {
-          url: 'https://japan-treasury.co/jgb10y',
-          type: 'website',
+          uri: 'https://japan-treasury.co/jgb10y',
+          category: 'website',
           title: 'Product Page',
         },
         {
-          url: 'https://example-jgb10y.com/docs',
-          type: 'docs',
+          uri: 'https://example-jgb10y.com/docs',
+          category: 'docs',
           title: 'Bond Token Documentation',
         },
       ],
@@ -57,8 +59,19 @@ export async function mptokenIssuanceCreate(): Promise<boolean> {
         face_value: '1000000', // 額面100万円
         payment_frequency: 'semi-annual',
       },
-    });
-    const metadataHex = convertStringToHex(metadata);
+    };
+
+    // XLS-89のコンパクトキー（ticker → t、name → n など）に変換して16進数にエンコード
+    const metadataHex = encodeMPTokenMetadata(metadata);
+
+    // XLS-89標準に沿っているか検証（問題がなければ空配列）
+    const metadataWarnings = validateMPTokenMetadata(metadataHex);
+    if (metadataWarnings.length > 0) {
+      console.warn('⚠️ メタデータがXLS-89標準に沿っていません:');
+      for (const warning of metadataWarnings) {
+        console.warn(`  - ${warning}`);
+      }
+    }
 
     // MPTokenIssuanceCreate トランザクションの準備
     const tx: MPTokenIssuanceCreate = {
