@@ -1,6 +1,6 @@
 # XRPL サンプルコード集
 
-XRPLの主要機能（ウォレット作成/管理、送金、TrustSet、Credential、NFT等）をテストできるシナリオベースのサンプルコード集です。
+XRPLの主要機能（ウォレット作成/管理、送金、TrustSet、Credential、NFT、権限委任等）をテストできるシナリオベースのサンプルコード集です。
 
 ## 📑 目次
 - [🚀 クイックスタート](#-クイックスタート)
@@ -46,8 +46,8 @@ npx tsx src/xrpl/Payment/sendIOU.ts
 | `IOU_CURRENCY` | IOU通貨コード（3文字） | `USD`, `JPY`, `EUR` |
 | `MPT_ISSUANCE_ID` | MPToken発行ID | `00000001...` |
 | `DOMAIN_ID` | Permissioned Domain ID | `10A3C32C...` |
-| `ISUEER_SEED` | 発行者アカウントのシード | `sXXXXXXXX...` |
-| `USER_SEED` | ユーザーアカウントのシード（ドメインメンバー） | `sXXXXXXXX...` |
+| `ISUEER_SEED` | 発行者アカウントのシード（Delegateでは委任者） | `sXXXXXXXX...` |
+| `USER_SEED` | ユーザーアカウントのシード（ドメインメンバー。Delegateでは代理人） | `sXXXXXXXX...` |
 | `OUTSIDER_SEED` | 外部ユーザーアカウントのシード（非ドメインメンバー、任意） | `sXXXXXXXX...` |
 
 ### .envファイルの例
