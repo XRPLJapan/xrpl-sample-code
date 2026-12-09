@@ -400,7 +400,7 @@ npx tsx src/xrpl/Escrow/tokenEscrowCancel.ts
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
 | `USER_SEED` | 送信者アカウントのシード | ✅ |
-| `ISUEER_SEED` | 受取人アカウントのシード | ✅ |
+| `ISSUER_SEED` | 受取人アカウントのシード | ✅ |
 | `IOU_CURRENCY` | IOU通貨コード（トークンエスクローのみ） | ✅ |
 
 **注意**: エスクローの時間設定（FinishAfter、CancelAfter）はコード内で直接指定されています。

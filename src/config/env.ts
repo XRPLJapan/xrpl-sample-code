@@ -18,8 +18,8 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((val) => (val === '' ? undefined : val)),
-  ISUEER_SEED: z.string().min(1, {
-    message: 'ISUEER_SEEDが不正です',
+  ISSUER_SEED: z.string().min(1, {
+    message: 'ISSUER_SEEDが不正です',
   }),
   USER_SEED: z.string().min(1, {
     message: 'USER_SEEDが不正です',
@@ -30,4 +30,15 @@ const envSchema = z.object({
     .transform((val) => (val === '' ? undefined : val)),
 });
 
-export const env = envSchema.parse(process.env);
+// 旧名 ISUEER_SEED（綴り誤り）からの移行: ISSUER_SEED が未設定なら旧名の値を使う
+const { ISSUER_SEED, ISUEER_SEED: LEGACY_ISSUER_SEED } = process.env;
+if (!ISSUER_SEED && LEGACY_ISSUER_SEED) {
+  console.warn(
+    '⚠️ 環境変数 ISUEER_SEED は非推奨です。.env の ISUEER_SEED を ISSUER_SEED に名前変更してください',
+  );
+}
+
+export const env = envSchema.parse({
+  ...process.env,
+  ISSUER_SEED: ISSUER_SEED || LEGACY_ISSUER_SEED,
+});

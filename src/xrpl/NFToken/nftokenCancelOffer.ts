@@ -11,7 +11,7 @@ export async function nftokenCancelOffer(): Promise<boolean> {
 
   try {
     // ウォレット作成（オファー作成者）
-    const creator = Wallet.fromSeed(env.ISUEER_SEED);
+    const creator = Wallet.fromSeed(env.ISSUER_SEED);
 
     // XRPLネットワークに接続
     await client.connect();
