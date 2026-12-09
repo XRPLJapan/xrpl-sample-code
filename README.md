@@ -177,4 +177,4 @@ src/
 | ネットワーク | XRPL Devnet (wss://s.devnet.rippletest.net:51233) |
 | rippled | v3.5.0 |
 | xrpl.js | package.json参照 |
-| Node.js | 22.12.0 以上（LTS推奨。xrpl.js の次期リリースで Node.js 20 のサポートが終了予定） |
+| Node.js | v26 LTS 推奨（`.nvmrc`）。最低 22.12.0（xrpl.js の次期リリースで Node.js 20 のサポートが終了予定） |
