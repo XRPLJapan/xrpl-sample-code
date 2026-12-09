@@ -8,6 +8,10 @@ XRPLで、あるアカウント（委任者）が別のアカウント（代理�
 
 **注意:** 2026/12/09 現在、PermissionDelegationV1_1 AmendmentはMainnet / Testnet / Devnetのすべてで有効です。
 
+> ⚠️ **セキュリティ上の注意**
+> 委任された権限は、代理人が委任者の名義で自由に使えます。たとえば `Payment` を委任すると、代理人は委任者の資産（XRP・トークン）を**任意の宛先に任意の額だけ**送金できます。
+> 信頼できる相手にだけ、必要最小限の権限を委任してください。トークンの発行・償却だけを任せたい場合は、`Payment` ではなく `PaymentMint` / `PaymentBurn` のような粒度の細かい権限を検討してください。
+
 ## 👥 登場人物
 
 | 役割 | 環境変数 | 説明 |
@@ -32,6 +36,7 @@ npx tsx src/xrpl/Delegate/delegatedPayment.ts
 ```
 代理人が委任者の口座から 1 XRP を送金します。
 送金額は委任者の残高から引かれ、手数料は代理人が支払います。
+送信前に `Delegate` エントリを確認し、`Payment` 権限がなければ送信せずに終了します。
 
 ### 3. Domainの代理設定
 ```bash
@@ -39,6 +44,7 @@ npx tsx src/xrpl/Delegate/delegatedAccountDomainSet.ts
 ```
 代理人が委任者のアカウントの `Domain` を `example.com` に設定します。
 `AccountSet` そのものは委任できませんが、`AccountDomainSet` を委任すると Domain の設定だけを代理で実行できます。
+`SetFlag` や `EmailHash` など、Domain 以外のフィールドを一緒に指定すると `terNO_DELEGATE_PERMISSION` になります。
 
 ### 4. 委任の取り消し
 ```bash
@@ -46,7 +52,7 @@ npx tsx src/xrpl/Delegate/delegateRevoke.ts
 ```
 `Permissions` を空配列にした `DelegateSet` を送信し、委任をすべて取り消します。
 `Delegate` エントリが削除され、委任者の所有者準備金が解放されます。
-取り消し後に `delegatedPayment.ts` を実行すると、`terNO_DELEGATE_PERMISSION` で失敗します。
+取り消し後に `delegatedPayment.ts` を実行すると、送信前の権限確認で終了します。
 
 ## 📝 トランザクションの書き方
 
@@ -81,9 +87,32 @@ const signed = user.sign(await client.autofill(tx)); // 代理人が署名
 ```
 
 - `Account` には委任者、`Delegate` には代理人を指定します
-- 署名するのは代理人です（委任者の秘密鍵は不要）
+- 署名するのは代理人です（委任者の秘密鍵は不要。委任者が署名すると `tefBAD_AUTH`）
 - 手数料は代理人が支払います
+- **Sequence は委任者のものが使われます**（代理人の Sequence は進みません）。`autofill` は `Account`（委任者）の Sequence を設定するため、委任者自身と代理人が同時に送信すると Sequence が衝突します
 - 委任されたトランザクションはキューに入れられません（すぐに適用できない場合は `telCAN_NOT_QUEUE`）
+
+### 送信前に権限を確認する
+権限が不足していると結果は `terNO_DELEGATE_PERMISSION` になります。`ter` で始まる結果はレジャーに記録されないため、`submitAndWait` は `LastLedgerSequence` を過ぎるまで（20秒程度）待ってから失敗します。
+サンプルでは、送信前に `ledger_entry` で `Delegate` エントリを取得して権限を確認しています（`src/lib/getDelegatedPermissions.ts`）。
+
+```typescript
+const permissions = await getDelegatedPermissions(client, issuer.address, user.address);
+if (!permissions.includes('Payment')) {
+  // 送信せずに終了
+}
+```
+
+### 委任の一覧を取得する
+委任者が出している委任の一覧は、`account_objects` で `type: 'delegate'` を指定すると取得できます。
+
+```typescript
+const response = await client.request({
+  command: 'account_objects',
+  account: issuer.address,
+  type: 'delegate',
+});
+```
 
 ## 🔑 権限の種類
 
@@ -114,14 +143,25 @@ const signed = user.sign(await client.autofill(tx)); // 代理人が署名
 
 ## ⚠️ よくあるエラー
 
+### xrpl.js が送信前に検出するエラー
+以下は `autofill` / `sign` の時点で xrpl.js が `ValidationError` をスローするため、ネットワークには送信されません（`tem` 系の結果コードは返りません）。
+
+| 原因 | 例外メッセージ（抜粋） |
+|------|---------------------|
+| 委任できない権限（`AccountSet` など）を指定した | `PermissionValue contains a non-delegatable transaction` |
+| 自分自身に委任した（`Authorize` = `Account`） | `Authorize and Account must be different` |
+| `Permissions` が10件を超えている、または重複している | `Permissions array length cannot be greater than 10` など |
+| `Delegate` に `Account` と同じアドレスを指定した | `Account and Delegate addresses cannot be the same` |
+
+### ネットワークが返すエラー
 | エラー | 原因 |
 |-------|------|
 | `tecNO_TARGET` | `Authorize` の代理人アカウントがレジャーに存在しない |
 | `tecNO_ENTRY` | 委任が存在しない状態で `Permissions: []` を送信した |
-| `temARRAY_TOO_LARGE` | `Permissions` が10件を超えている |
-| `temMALFORMED` | 自分自身への委任、権限の重複、委任できない権限が含まれている |
-| `temBAD_SIGNER` | `Delegate` に `Account` と同じアドレスを指定した |
-| `terNO_DELEGATE_PERMISSION` | 代理人に必要な権限が委任されていない |
+| `terNO_DELEGATE_PERMISSION` | 代理人に必要な権限が委任されていない、または粒度の細かい権限の範囲外のフィールドを含めた（レジャーに記録されず、`LastLedgerSequence` を過ぎると失敗が確定する） |
+| `tefBAD_AUTH` | 代理人以外（委任者など）が署名した |
+
+※ 2026/12/09 に Devnet で動作を確認した結果です。
 
 ## 🔗 参考リンク
 
@@ -136,3 +176,7 @@ const signed = user.sign(await client.autofill(tx)); // 代理人が署名
 2. **準備金**: `Delegate` エントリは、委任する権限の数にかかわらず、委任者の所有者準備金を1つ分使用します
 3. **代理人のアカウント**: 代理人はレジャー上に存在する（資金提供済みの）アカウントである必要があります
 4. **実行順序**: `delegateSet.ts` → `delegatedPayment.ts` / `delegatedAccountDomainSet.ts` → `delegateRevoke.ts` の順に実行してください
+5. **このサンプルで扱っていない機能**:
+   - 代理人がマルチシグで署名する場合（委任者ではなく、代理人の SignerList で検証されます）
+   - Batch の内部トランザクションを代理で送信する場合（`Batch` 自体は委任できません）
+   - `PaymentMint` / `PaymentBurn` / `TrustlineAuthorize` など、他の粒度の細かい権限

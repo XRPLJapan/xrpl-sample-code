@@ -7,6 +7,7 @@ import {
 } from 'xrpl';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { getDelegatedPermissions } from '../../lib/getDelegatedPermissions';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -39,7 +40,22 @@ export async function delegatedAccountDomainSet(): Promise<boolean> {
     console.log(`代理人: ${user.address}`);
     console.log(`設定するDomain: ${domain}`);
 
+    // 送信前に権限を確認する（権限不足のまま送信すると結果の確定まで待たされるため）
+    const permissions = await getDelegatedPermissions(
+      client,
+      issuer.address,
+      user.address,
+    );
+    if (!permissions.includes('AccountDomainSet')) {
+      console.error('❌ AccountDomainSet権限が委任されていません');
+      console.error(
+        `💡 ヒント: 現在の権限: [${permissions.join(', ')}]。先に delegateSet.ts を実行してください`,
+      );
+      return false;
+    }
+
     // Domainだけを設定するAccountSet
+    // SetFlag や EmailHash など Domain 以外のフィールドを含めると terNO_DELEGATE_PERMISSION になる
     const tx: AccountSet = {
       TransactionType: 'AccountSet',
       Account: issuer.address, // 委任者（設定を変更されるアカウント）

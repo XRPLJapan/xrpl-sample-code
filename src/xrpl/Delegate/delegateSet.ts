@@ -1,6 +1,7 @@
-import { Client, type DelegateSet, Wallet } from 'xrpl';
+import { Client, type DelegateSet, ValidationError, Wallet } from 'xrpl';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { getDelegatedPermissions } from '../../lib/getDelegatedPermissions';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -56,21 +57,14 @@ export async function delegateSet(): Promise<boolean> {
     console.log('✅ 権限の委任が完了しました');
 
     // レジャー上のDelegateエントリを確認
-    const delegateEntry = await client.request({
-      command: 'ledger_entry',
-      delegate: {
-        account: issuer.address,
-        authorize: user.address,
-      },
-      ledger_index: 'validated',
-    });
-
-    const node = delegateEntry.result.node as {
-      Permissions?: { Permission: { PermissionValue: string } }[];
-    };
+    const permissions = await getDelegatedPermissions(
+      client,
+      issuer.address,
+      user.address,
+    );
     console.log('\n📋 委任されている権限:');
-    for (const p of node.Permissions ?? []) {
-      console.log(`  - ${p.Permission.PermissionValue}`);
+    for (const permission of permissions) {
+      console.log(`  - ${permission}`);
     }
 
     // エクスプローラーで確認できるURLを表示
@@ -80,17 +74,20 @@ export async function delegateSet(): Promise<boolean> {
   } catch (error) {
     console.error('❌ エラーが発生しました:', error);
 
-    // よくあるエラーメッセージの説明
+    // xrpl.js が送信前に検出するエラー（ネットワークには送信されない）
+    // 例: 委任できない権限（AccountSet など）、自分自身への委任、権限の重複、11件以上の権限
+    if (error instanceof ValidationError) {
+      console.error(
+        '💡 ヒント: xrpl.js の送信前チェックで拒否されました。Permissions の内容と Authorize を確認してください',
+      );
+      return false;
+    }
+
+    // ネットワークが返すエラー
     if (error instanceof Error) {
       if (error.message.includes('tecNO_TARGET')) {
         console.error(
           '💡 ヒント: Authorizeで指定した代理人のアカウントがレジャーに存在しません',
-        );
-      } else if (error.message.includes('temARRAY_TOO_LARGE')) {
-        console.error('💡 ヒント: Permissionsは最大10件までです');
-      } else if (error.message.includes('temMALFORMED')) {
-        console.error(
-          '💡 ヒント: 自分自身への委任、権限の重複、委任できない権限（AccountSet、SetRegularKeyなど）が含まれていないか確認してください',
         );
       } else if (error.message.includes('tecINSUFFICIENT_RESERVE')) {
         console.error(

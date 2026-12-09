@@ -1,6 +1,7 @@
 import { Client, type DelegateSet, Wallet } from 'xrpl';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { getDelegatedPermissions } from '../../lib/getDelegatedPermissions';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -49,18 +50,17 @@ export async function delegateRevoke(): Promise<boolean> {
     console.log('✅ 委任の取り消しが完了しました');
 
     // Delegateエントリが削除されたことを確認
-    try {
-      await client.request({
-        command: 'ledger_entry',
-        delegate: {
-          account: issuer.address,
-          authorize: user.address,
-        },
-        ledger_index: 'validated',
-      });
-      console.log('⚠️ Delegateエントリがまだ存在しています');
-    } catch {
-      console.log('📋 Delegateエントリは削除されています（entryNotFound）');
+    const permissions = await getDelegatedPermissions(
+      client,
+      issuer.address,
+      user.address,
+    );
+    if (permissions.length === 0) {
+      console.log('📋 Delegateエントリは削除されています');
+    } else {
+      console.log(
+        `⚠️ Delegateエントリがまだ存在しています: [${permissions.join(', ')}]`,
+      );
     }
 
     // エクスプローラーで確認できるURLを表示

@@ -1,6 +1,7 @@
 import { Client, dropsToXrp, type Payment, Wallet, xrpToDrops } from 'xrpl';
 import { env } from '../../config/env';
 import { getNetworkUrl } from '../../config/network';
+import { getDelegatedPermissions } from '../../lib/getDelegatedPermissions';
 import { logExplorerUrl } from '../../lib/logger';
 import { validateTransactionResult } from '../../lib/validateTransaction';
 
@@ -12,6 +13,10 @@ import { validateTransactionResult } from '../../lib/validateTransaction';
  * ポイント:
  * - Account: 委任者（送金元。XRPは委任者の残高から引かれる）
  * - Delegate: 代理人（署名し、手数料を支払う）
+ * - Sequence: 委任者のSequenceが使われる（代理人のSequenceは進まない）
+ *
+ * ⚠️ Payment権限を委任すると、代理人は委任者の資産を任意の宛先に送金できます。
+ *    信頼できる相手にだけ、必要最小限の権限を委任してください。
  */
 export async function delegatedPayment(): Promise<boolean> {
   // ネットワーク設定
@@ -32,6 +37,22 @@ export async function delegatedPayment(): Promise<boolean> {
     console.log('💸 代理人がIssuerの代わりに送金します...');
     console.log(`委任者（送金元）: ${issuer.address}`);
     console.log(`代理人（署名者）: ${user.address}`);
+
+    // 送信前に権限を確認する
+    // 権限不足のまま送信すると terNO_DELEGATE_PERMISSION となり、
+    // レジャーに記録されないため LastLedgerSequence を過ぎるまで結果が確定しない
+    const permissions = await getDelegatedPermissions(
+      client,
+      issuer.address,
+      user.address,
+    );
+    if (!permissions.includes('Payment')) {
+      console.error('❌ Payment権限が委任されていません');
+      console.error(
+        `💡 ヒント: 現在の権限: [${permissions.join(', ')}]。先に delegateSet.ts を実行してください`,
+      );
+      return false;
+    }
 
     // 委任者の口座から代理人自身へ 1 XRP を送金する例
     const tx: Payment = {
@@ -82,9 +103,9 @@ export async function delegatedPayment(): Promise<boolean> {
         console.error(
           '💡 ヒント: Payment権限が委任されていません。先に delegateSet.ts を実行してください',
         );
-      } else if (error.message.includes('temBAD_SIGNER')) {
+      } else if (error.message.includes('tefBAD_AUTH')) {
         console.error(
-          '💡 ヒント: DelegateにAccountと同じアドレスは指定できません',
+          '💡 ヒント: Delegateで指定した代理人の鍵で署名してください（委任者の鍵では署名できません）',
         );
       }
     }
